@@ -1,0 +1,66 @@
+# Chest X-ray Report Analysis System Configuration
+
+# Data Configuration
+data:
+  input_file: "data/raw/dataset.xlsx"
+  processed_dir: "data/processed"
+  train_frac: 0.70
+  val_frac: 0.15
+  test_frac: 0.15
+  patient_id_col: "deid_patient_id"
+  report_col: "report"
+  seed: 42
+
+# Text Processing
+text:
+  max_length: 256
+  text_columns_priority: ["section_impression", "section_findings", "report"]
+  
+# Labels Configuration
+labels:
+  diseases:
+    - pneumothorax
+    - atelectasis
+    - pleural_effusion
+  critical_diseases: ["pneumothorax"]  # High priority diseases
+
+# Model Configuration
+model:
+  base_model: "emilyalsentzer/Bio_ClinicalBERT"
+  num_labels: 3
+  problem_type: "multi_label_classification"
+  
+# Training Configuration
+training:
+  output_dir: "models/checkpoints"
+  batch_size: 8
+  gradient_accumulation_steps: 2
+  learning_rate: 0.00002  # 2e-5 as decimal to avoid YAML string parsing
+  num_epochs: 2
+  warmup_ratio: 0.06
+  weight_decay: 0.01
+  fp16: true
+  save_total_limit: 2
+  eval_strategy: "epoch"
+  save_strategy: "epoch"
+  logging_steps: 200
+  metric_for_best_model: "auc_macro"
+  
+# Inference Configuration
+inference:
+  model_path: "models/checkpoints"  # Directory containing checkpoints (latest will be used automatically)
+  batch_size: 16
+  device: "cuda"  # or "cpu"
+  
+# Clinical Decision Support
+cds:
+  urgency_weights:
+    critical_disease: 50
+    normal_disease: 25
+    multi_disease_bonus: 10
+  risk_weights:
+    disease_burden: 0.5
+    age_risk: 0.2
+    bmi_risk: 0.2
+    mortality_risk: 0.1
+
